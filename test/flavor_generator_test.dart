@@ -76,6 +76,10 @@ void main() {
       // Ensure class names for flavors were generated
       expect(content.contains('_DevFlavor'), isTrue);
       expect(content.contains('_ProdFlavor'), isTrue);
+      // Web reads the flavor from --dart-define and exposes web values
+      expect(content.contains("String.fromEnvironment('FLAVOR')"), isTrue);
+      expect(content.contains('WebFlavor get web'), isTrue);
+      expect(content.contains("appName: 'AppDev'"), isTrue);
     });
 
     test('calling generator twice overwrites file', () {

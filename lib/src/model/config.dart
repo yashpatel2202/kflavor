@@ -79,18 +79,44 @@ class FlavorConfig {
   const FlavorConfig({required this.flavor, required this.config});
 }
 
-/// Platform-scoped configuration (android + ios) and optional firebase id.
+/// Platform-scoped configuration (android + ios + web) and optional firebase
+/// id.
 class PlatformConfig {
   final Config android;
   final Config ios;
+  final WebConfig? web;
   final FirebaseConfig? firebase;
   final SplashConfig? splash;
 
   const PlatformConfig({
     required this.android,
     required this.ios,
+    this.web,
     this.firebase,
     this.splash,
+  });
+}
+
+/// Web configuration: page title, PWA manifest values and the icon used for
+/// the favicon and PWA icons.
+class WebConfig {
+  final String name;
+  final String shortName;
+  final String description;
+  final String themeColor;
+  final String backgroundColor;
+  final IconConfig? icon;
+
+  /// Manifest `short_name`, falling back to [name].
+  String get effectiveShortName => shortName.hasValue ? shortName : name;
+
+  const WebConfig({
+    required this.name,
+    this.shortName = '',
+    this.description = '',
+    this.themeColor = '',
+    this.backgroundColor = '',
+    this.icon,
   });
 }
 

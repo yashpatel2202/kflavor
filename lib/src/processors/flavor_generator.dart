@@ -4,6 +4,9 @@ import 'package:kflavor/src/model/config.dart';
 import 'package:kflavor/src/utils/string_utils.dart';
 import 'package:recase/recase.dart';
 
+/// `--dart-define` key used to pick the flavor on web.
+const flavorDefine = 'FLAVOR';
+
 /// Generate the Dart flavor provider file at `lib/kflavor/flavors.dart`.
 ///
 /// The generated file exposes `KFlavor` and `KFlavorType` with per-flavor
@@ -40,11 +43,22 @@ sealed class KFlavor {
   /// iOS specific values
   PlatformFlavor get ios;
 
+  /// Web specific values
+  WebFlavor get web;
+
   const KFlavor();
 
+  /// Flavor name from `--flavor` (android, iOS) or, on web where `--flavor`
+  /// is not supported, from `--dart-define=$flavorDefine=<flavor>`.
+  static String? get _name {
+    const webFlavor = String.fromEnvironment('$flavorDefine');
+    return appFlavor ?? (webFlavor.isEmpty ? null : webFlavor);
+  }
+
   static KFlavor? get _current {
+    final name = _name;
     final flavor = KFlavorType.values
-        .where((e) => e.name == appFlavor)
+        .where((e) => e.name == name)
         .firstOrNull;
     
     return switch (flavor) {
@@ -80,6 +94,16 @@ class PlatformFlavor {
   });
 }
 
+class WebFlavor {
+  /// Page title and PWA name.
+  final String appName;
+
+  /// PWA short name.
+  final String shortName;
+
+  const WebFlavor({required this.appName, required this.shortName});
+}
+
 ${switch (config) {
     DefaultConfig() => _currentFlavorClass(config.config),
     FlavoredConfig() => config.flavors.map((e) => _currentFlavorClass(e)).join('\n'),
@@ -109,9 +133,24 @@ ${_platformValues(android)}
 ${_platformValues(ios)}
   );
 
+  @override
+  WebFlavor get web => const WebFlavor(
+${_webValues(config.config.web, android)}
+  );
+
   const _${flavor.pascalCase}Flavor();
 }
 ''';
+}
+
+String _webValues(WebConfig? web, Config fallback) {
+  final name = (web?.name).hasValue ? web!.name : fallback.name;
+  final shortName = (web?.effectiveShortName).hasValue
+      ? web!.effectiveShortName
+      : name;
+
+  return '''    appName: '$name',
+    shortName: '$shortName',''';
 }
 
 String _platformValues(Config config) {
