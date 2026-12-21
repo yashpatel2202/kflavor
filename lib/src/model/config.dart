@@ -18,6 +18,15 @@ sealed class KConfig {
   /// True when an iOS development team is provided for any flavor.
   bool get hasIOSDevTeam;
 
+  /// True when macOS URL scheme is present in any flavor.
+  bool get hasMacOSScheme;
+
+  /// True when macOS app link (associated domains) is present in any flavor.
+  bool get hasMacOSAppLink;
+
+  /// True when a macOS development team is provided for any flavor.
+  bool get hasMacOSDevTeam;
+
   /// True when any flavor includes a Firebase project id.
   bool get hasFirebase;
 
@@ -39,6 +48,13 @@ class DefaultConfig extends KConfig {
   bool get hasIOSAppLink => config.config.ios.hasAppLink;
   @override
   bool get hasIOSDevTeam => config.config.ios.hasDevTeam;
+
+  @override
+  bool get hasMacOSScheme => config.config.macos.hasScheme;
+  @override
+  bool get hasMacOSAppLink => config.config.macos.hasAppLink;
+  @override
+  bool get hasMacOSDevTeam => config.config.macos.hasDevTeam;
 
   @override
   bool get hasFirebase => config.hasFirebase;
@@ -63,6 +79,13 @@ class FlavoredConfig extends KConfig {
   bool get hasIOSDevTeam => flavors.any((e) => e.config.ios.hasDevTeam);
 
   @override
+  bool get hasMacOSScheme => flavors.any((e) => e.config.macos.hasScheme);
+  @override
+  bool get hasMacOSAppLink => flavors.any((e) => e.config.macos.hasAppLink);
+  @override
+  bool get hasMacOSDevTeam => flavors.any((e) => e.config.macos.hasDevTeam);
+
+  @override
   bool get hasFirebase => flavors.any((e) => e.hasFirebase);
 
   const FlavoredConfig({required this.flavors, required super.buildRunner});
@@ -79,19 +102,32 @@ class FlavorConfig {
   const FlavorConfig({required this.flavor, required this.config});
 }
 
-/// Platform-scoped configuration (android + ios) and optional firebase id.
+/// Platform-scoped configuration (android + ios + macos + windows) and optional firebase id.
 class PlatformConfig {
   final Config android;
   final Config ios;
+  final Config macos;
+  final Config windows;
   final FirebaseConfig? firebase;
   final SplashConfig? splash;
+
+  static const _empty = Config(
+    name: '',
+    bundleId: '',
+    scheme: '',
+    appLink: '',
+    developmentTeam: '',
+  );
 
   const PlatformConfig({
     required this.android,
     required this.ios,
+    Config? macos,
+    Config? windows,
     this.firebase,
     this.splash,
-  });
+  })  : macos = macos ?? _empty,
+        windows = windows ?? _empty;
 }
 
 /// Firebase configuration for a platform.

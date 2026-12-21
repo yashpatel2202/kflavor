@@ -178,5 +178,153 @@ void main() {
       expect(content.contains('none'), isTrue);
       expect(content.contains('_NoneFlavor'), isTrue);
     });
+
+    test('generated file always contains macOS and Windows getters', () {
+      final cfg = DefaultConfig(
+        config: FlavorConfig(flavor: 'main', config: _platformConfig('App')),
+        buildRunner: false,
+      );
+
+      generateFlavorProvider(cfg);
+
+      final content = File('lib/kflavor/flavors.dart').readAsStringSync();
+      expect(content.contains('PlatformFlavor get macos'), isTrue);
+      expect(content.contains('PlatformFlavor get windows'), isTrue);
+    });
+
+    test('macOS getter values reflect configured macos bundleId and name', () {
+      const cfg = DefaultConfig(
+        config: FlavorConfig(
+          flavor: 'main',
+          config: PlatformConfig(
+            android: Config(
+              name: 'App',
+              bundleId: 'com.example',
+              scheme: '',
+              appLink: '',
+              developmentTeam: '',
+              icon: null,
+            ),
+            ios: Config(
+              name: 'App',
+              bundleId: 'com.example',
+              scheme: '',
+              appLink: '',
+              developmentTeam: '',
+              icon: null,
+            ),
+            macos: Config(
+              name: 'App Mac',
+              bundleId: 'com.example.macos',
+              scheme: 'myapp',
+              appLink: 'myapp.com',
+              developmentTeam: '',
+              icon: null,
+            ),
+          ),
+        ),
+        buildRunner: false,
+      );
+
+      generateFlavorProvider(cfg);
+
+      final content = File('lib/kflavor/flavors.dart').readAsStringSync();
+      expect(content.contains("id: 'com.example.macos'"), isTrue);
+      expect(content.contains("appName: 'App Mac'"), isTrue);
+      expect(content.contains("scheme: 'myapp'"), isTrue);
+      expect(content.contains("appLink: 'myapp.com'"), isTrue);
+    });
+
+    test('Windows getter values reflect configured windows bundleId and name', () {
+      const cfg = DefaultConfig(
+        config: FlavorConfig(
+          flavor: 'main',
+          config: PlatformConfig(
+            android: Config(
+              name: 'App',
+              bundleId: 'com.example',
+              scheme: '',
+              appLink: '',
+              developmentTeam: '',
+              icon: null,
+            ),
+            ios: Config(
+              name: 'App',
+              bundleId: 'com.example',
+              scheme: '',
+              appLink: '',
+              developmentTeam: '',
+              icon: null,
+            ),
+            windows: Config(
+              name: 'App Win',
+              bundleId: 'com.example.windows',
+              scheme: '',
+              appLink: '',
+              developmentTeam: '',
+              icon: null,
+            ),
+          ),
+        ),
+        buildRunner: false,
+      );
+
+      generateFlavorProvider(cfg);
+
+      final content = File('lib/kflavor/flavors.dart').readAsStringSync();
+      expect(content.contains("id: 'com.example.windows'"), isTrue);
+      expect(content.contains("appName: 'App Win'"), isTrue);
+    });
+
+    test('FlavoredConfig generates macOS and Windows getters for each flavor class', () {
+      const cfg = FlavoredConfig(
+        flavors: [
+          FlavorConfig(
+            flavor: 'dev',
+            config: PlatformConfig(
+              android: Config(
+                name: 'App Dev',
+                bundleId: 'com.example.dev',
+                scheme: '',
+                appLink: '',
+                developmentTeam: '',
+                icon: null,
+              ),
+              ios: Config(
+                name: 'App Dev',
+                bundleId: 'com.example.dev',
+                scheme: '',
+                appLink: '',
+                developmentTeam: '',
+                icon: null,
+              ),
+              macos: Config(
+                name: 'App Dev',
+                bundleId: 'com.example.dev.mac',
+                scheme: '',
+                appLink: '',
+                developmentTeam: '',
+                icon: null,
+              ),
+              windows: Config(
+                name: 'App Dev',
+                bundleId: 'com.example.dev.win',
+                scheme: '',
+                appLink: '',
+                developmentTeam: '',
+                icon: null,
+              ),
+            ),
+          ),
+        ],
+        buildRunner: false,
+      );
+
+      generateFlavorProvider(cfg);
+
+      final content = File('lib/kflavor/flavors.dart').readAsStringSync();
+      expect(content.contains("id: 'com.example.dev.mac'"), isTrue);
+      expect(content.contains("id: 'com.example.dev.win'"), isTrue);
+    });
   });
 }

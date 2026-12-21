@@ -38,3 +38,9 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# kflavor: pass the selected flavor to C++ as a preprocessor define.
+if(FLUTTER_FLAVOR)
+  string(TOUPPER "${FLUTTER_FLAVOR}" _FLAVOR_UPPER)
+  target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_FLAVOR_${_FLAVOR_UPPER}=1")
+endif()

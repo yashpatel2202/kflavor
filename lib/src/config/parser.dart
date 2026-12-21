@@ -94,7 +94,10 @@ bool _hasId(Map<String, dynamic>? global, Map<String, dynamic> flavor) {
   bool has(dynamic id) =>
       id is String && id.isNotEmpty ||
       id is Map &&
-          (_str(id['android']).isNotEmpty || _str(id['ios']).isNotEmpty);
+          (_str(id['android']).isNotEmpty ||
+              _str(id['ios']).isNotEmpty ||
+              _str(id['macos']).isNotEmpty ||
+              _str(id['windows']).isNotEmpty);
 
   return has(flavor['id']) || has(global?['id']);
 }
@@ -248,8 +251,81 @@ PlatformConfig _buildPlatformConfig(
       flavor: flavor,
     ),
     ios: _resolveConfig(platform: 'ios', global: global, flavor: flavor),
+    macos: _resolveMacOSConfig(global: global, flavor: flavor),
+    windows: _resolveWindowsConfig(global: global, flavor: flavor),
     firebase: _parseFirebase(global: global, flavor: flavor),
     splash: _parseSplash(global: global, flavor: flavor),
+  );
+}
+
+/// Resolves macOS-specific config, falling back through ios → android for
+/// bundle ID and accepting `macos_development_team` (falls back to
+/// `ios_development_team`).
+Config _resolveMacOSConfig({
+  required Map<String, dynamic>? global,
+  required Map<String, dynamic>? flavor,
+}) {
+  String bundleId = '';
+  for (final platform in ['macos', 'ios', 'android']) {
+    final fid = _platformId(flavor?['id'], platform);
+    final gid = _platformId(global?['id'], platform);
+    bundleId = fid.isNotEmpty ? fid : gid;
+    if (bundleId.isNotEmpty) break;
+  }
+
+  final gIcon = _parseIcon(_map(global?['icon'])?['macos']);
+  final fIcon = _parseIcon(_map(flavor?['icon'])?['macos']);
+
+  final devTeam = _str(flavor?['macos_development_team']).isNotEmpty
+      ? _str(flavor?['macos_development_team'])
+      : _str(global?['macos_development_team']).isNotEmpty
+          ? _str(global?['macos_development_team'])
+          : _str(flavor?['ios_development_team']).isNotEmpty
+              ? _str(flavor?['ios_development_team'])
+              : _str(global?['ios_development_team']);
+
+  return Config(
+    name: _str(flavor?['name']).isNotEmpty
+        ? _str(flavor?['name'])
+        : _str(global?['name']),
+    bundleId: bundleId,
+    scheme: _str(flavor?['scheme']).isNotEmpty
+        ? _str(flavor?['scheme'])
+        : _str(global?['scheme']),
+    appLink: _str(flavor?['app_link']).isNotEmpty
+        ? _str(flavor?['app_link'])
+        : _str(global?['app_link']),
+    developmentTeam: devTeam,
+    icon: fIcon ?? gIcon,
+  );
+}
+
+/// Resolves Windows-specific config, falling back through android → ios for
+/// bundle ID. Scheme, appLink, and developmentTeam are not used on Windows.
+Config _resolveWindowsConfig({
+  required Map<String, dynamic>? global,
+  required Map<String, dynamic>? flavor,
+}) {
+  String bundleId = '';
+  for (final platform in ['windows', 'android', 'ios']) {
+    final fid = _platformId(flavor?['id'], platform);
+    final gid = _platformId(global?['id'], platform);
+    bundleId = fid.isNotEmpty ? fid : gid;
+    if (bundleId.isNotEmpty) break;
+  }
+
+  final gIcon = _parseIcon(_map(global?['icon'])?['windows']);
+  final fIcon = _parseIcon(_map(flavor?['icon'])?['windows']);
+
+  return Config(
+    name: _str(flavor?['name']).isNotEmpty
+        ? _str(flavor?['name'])
+        : _str(global?['name']),
+    bundleId: bundleId,
+    scheme: '',
+    appLink: '',
+    developmentTeam: '',
+    icon: fIcon ?? gIcon,
   );
 }
 

@@ -40,6 +40,12 @@ sealed class KFlavor {
   /// iOS specific values
   PlatformFlavor get ios;
 
+  /// macOS specific values
+  PlatformFlavor get macos;
+
+  /// Windows specific values
+  PlatformFlavor get windows;
+
   const KFlavor();
 
   static KFlavor? get _current {
@@ -93,6 +99,8 @@ String _currentFlavorClass(FlavorConfig config) {
   final flavor = config.flavor.hasValue ? config.flavor : 'none';
   final android = config.config.android;
   final ios = config.config.ios;
+  final macos = config.config.macos;
+  final windows = config.config.windows;
 
   return '''
 final class _${flavor.pascalCase}Flavor extends KFlavor {
@@ -107,6 +115,16 @@ ${_platformValues(android)}
   @override
   PlatformFlavor get ios => const PlatformFlavor(
 ${_platformValues(ios)}
+  );
+
+  @override
+  PlatformFlavor get macos => const PlatformFlavor(
+${_platformValues(macos)}
+  );
+
+  @override
+  PlatformFlavor get windows => const PlatformFlavor(
+${_platformValues(windows)}
   );
 
   const _${flavor.pascalCase}Flavor();

@@ -14,7 +14,10 @@ import 'package:kflavor/src/processors/icon/icon_processor.dart';
 import 'package:kflavor/src/processors/ide/android_studio/android_studio_config.dart';
 import 'package:kflavor/src/processors/ide/vscode/visual_studio_config.dart';
 import 'package:kflavor/src/processors/ios/xcodegen_processor.dart';
+import 'package:kflavor/src/processors/macos/macos_xcodegen_processor.dart';
 import 'package:kflavor/src/processors/splash/splash_processor.dart';
+import 'package:kflavor/src/processors/windows/windows_processor.dart';
+import 'package:kflavor/src/utils/spm_utils.dart';
 import 'package:kflavor/src/utils/terminal_utils.dart';
 
 /// Entrypoint runner for the `kflavor` CLI and programmatic usage.
@@ -261,6 +264,13 @@ Future<void> _runFlutterClean() async {
 
 // Handler for `--clear-pod`.
 Future<void> _runClearPod() async {
+  if (iosUsesSPM()) {
+    log.warning(
+      '`--clear-pod` skipped: project uses Swift Package Manager for iOS.',
+    );
+    return;
+  }
+
   // Remove Pods/ and Podfile.lock using Dart APIs so this works on Windows
   // and POSIX shells equally.
   final podsDir = Directory('ios/Pods');
@@ -306,20 +316,37 @@ Future<void> _generate(KConfig config, ArgResults args) async {
 
   await _setupIOS(config);
 
+  await _setupMacOS(config);
+
+  _setupWindows(config);
+
   await generateIcons(config);
 
   await runInTerminal('flutter clean');
   await runInTerminal('flutter pub get');
 
   if (Platform.isMacOS) {
-    // Ensure a clean iOS Pods state using Dart APIs, then run `pod install`.
-    final podsDir = Directory('ios/Pods');
-    if (podsDir.existsSync()) podsDir.deleteSync(recursive: true);
+    if (!iosUsesSPM()) {
+      // Ensure a clean iOS Pods state, then run `pod install`.
+      final podsDir = Directory('ios/Pods');
+      if (podsDir.existsSync()) podsDir.deleteSync(recursive: true);
 
-    final podfileLock = File('ios/Podfile.lock');
-    if (podfileLock.existsSync()) podfileLock.deleteSync();
+      final podfileLock = File('ios/Podfile.lock');
+      if (podfileLock.existsSync()) podfileLock.deleteSync();
 
-    await runInTerminal('cd ios && pod install');
+      await runInTerminal('cd ios && pod install');
+    }
+
+    if (!macosUsesSPM() && Directory('macos').existsSync()) {
+      // Ensure a clean macOS Pods state, then run `pod install`.
+      final macPodsDir = Directory('macos/Pods');
+      if (macPodsDir.existsSync()) macPodsDir.deleteSync(recursive: true);
+
+      final macPodfileLock = File('macos/Podfile.lock');
+      if (macPodfileLock.existsSync()) macPodfileLock.deleteSync();
+
+      await runInTerminal('cd macos && pod install');
+    }
   }
 
   if (config.buildRunner) {
@@ -378,4 +405,20 @@ Future<void> _setupIOS(KConfig config) async {
   await createXCodeProject(config);
 
   log.fine('ios project updated successfully');
+}
+
+/// Applies macOS-specific project updates (xcodegen project creation and
+/// related file updates). No-op on non-macOS platforms or when `macos/` is
+/// absent.
+Future<void> _setupMacOS(KConfig config) async {
+  if (!Platform.isMacOS) return;
+
+  await createMacOSXCodeProject(config);
+
+  log.fine('macos project updated successfully');
+}
+
+/// Applies Windows-specific project updates. No-op when `windows/` is absent.
+void _setupWindows(KConfig config) {
+  setupWindows(config);
 }

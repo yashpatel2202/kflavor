@@ -19,12 +19,15 @@ icon:
   android:
     path: assets/icon/icon_android.png
     background: "#FFFFFF"
+# macos: assets/icon/icon.png          # optional macOS icon (falls back to ios icon)
+# windows: assets/icon/icon.png        # optional Windows icon
 splash:
   background: "#FFFFFF"
   icon:                                                     # optional, uses icon config if not defined
     path: assets/icon/icon_android.png
     background: "#FFFFFF"
 ios_development_team: ABCD1EFG2H
+# macos_development_team: ABCD1EFG2H  # optional, falls back to ios_development_team
 
 # -----------------------------
 # Flavors

@@ -4,22 +4,25 @@ import 'package:kflavor/src/model/config.dart';
 import 'package:kflavor/src/processors/ios/entitlement_processor.dart';
 import 'package:kflavor/src/processors/ios/info_plist_processor.dart';
 import 'package:kflavor/src/processors/ios/podfile_processor.dart';
+import 'package:kflavor/src/utils/spm_utils.dart';
 import 'package:kflavor/src/utils/string_utils.dart';
 import 'package:kflavor/src/utils/terminal_utils.dart';
 import 'package:recase/recase.dart';
 
 /// Create or update the Xcode project using `xcodegen` based on `config`.
 ///
-/// This function generates `ios/project.yml`, runs `xcodegen generate`, and
-/// updates Podfile, entitlements and Info.plist as needed. This is a macOS-
-/// only operation and will no-op on other platforms.
+/// Generates `ios/project.yml`, runs `xcodegen generate`, and updates
+/// entitlements and Info.plist. Podfile updates are skipped when the project
+/// uses Swift Package Manager (`ios/Package.swift` is present). This is a
+/// macOS-only operation and will no-op on other platforms.
 Future<void> createXCodeProject(KConfig config) async {
   await _verifyXCodeGen();
 
+  final useSPM = iosUsesSPM();
   final entitlement = await _getEntitlement();
   final hasEntitlement = entitlement.hasValue || config.hasIOSAppLink;
 
-  final content = _getContent(config, hasEntitlement);
+  final content = _getContent(config, hasEntitlement, useSPM);
 
   const path = 'ios/project.yml';
   final file = File(path);
@@ -31,7 +34,7 @@ Future<void> createXCodeProject(KConfig config) async {
 
   file.deleteSync();
 
-  updatePodFile(config);
+  if (!useSPM) updatePodFile(config);
 
   updateEntitlement(config);
 
@@ -193,7 +196,25 @@ String _getEntitlementString() {
       path: Runner/Runner.entitlements''';
 }
 
-String _getContent(KConfig config, bool hasEntitlement) {
+// ── SPM helpers ───────────────────────────────────────────────────────────────
+
+/// The local package name Flutter generates in `ios/Package.swift`.
+const _flutterSPMPackage = 'FlutterGeneratedPluginSwiftPackage';
+
+String _getSPMPackagesSection() => '''
+packages:
+  $_flutterSPMPackage:
+    path: "."
+''';
+
+String _getSPMDependency() => '''
+    dependencies:
+      - package: $_flutterSPMPackage
+''';
+
+// ── full project.yml ──────────────────────────────────────────────────────────
+
+String _getContent(KConfig config, bool hasEntitlement, bool useSPM) {
   return '''name: Runner
 
 options:
@@ -206,12 +227,12 @@ ${_getConfigLines(config)}
 
 configFiles:
 ${_getConfigFileLines(config)}
-
+${useSPM ? _getSPMPackagesSection() : ''}
 targets:
   Runner:
     type: application
     platform: iOS
-${hasEntitlement ? _getEntitlementString() : ''}
+${hasEntitlement ? _getEntitlementString() : ''}${useSPM ? _getSPMDependency() : ''}
     sources:
       - path: Runner
       - path: Runner/GeneratedPluginRegistrant.m

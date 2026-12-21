@@ -6,6 +6,10 @@ project(example LANGUAGES CXX)
 # the on-disk name of your application.
 set(BINARY_NAME "example")
 
+if(NOT DEFINED FLUTTER_FLAVOR)
+  set(FLUTTER_FLAVOR "dev" CACHE STRING "kflavor build flavor")
+endif()
+
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
 cmake_policy(VERSION 3.14...3.25)

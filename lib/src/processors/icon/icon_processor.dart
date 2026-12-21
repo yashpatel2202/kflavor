@@ -51,8 +51,24 @@ Future<void> generateIcons(KConfig config) async {
 String _getFileContent(PlatformConfig config) {
   final hasAndroid = config.android.icon != null;
   final hasiOS = config.ios.icon != null;
+  final hasMacOS = config.macos.icon != null;
+  final hasWindows = config.windows.icon != null;
 
-  if (!hasAndroid && !hasiOS) return '';
+  if (!hasAndroid && !hasiOS && !hasMacOS && !hasWindows) return '';
+
+  final macOSBlock = hasMacOS
+      ? '''
+  macos:
+    generate: true
+    image_path: "${config.macos.icon!.path}"'''
+      : '';
+
+  final windowsBlock = hasWindows
+      ? '''
+  windows:
+    generate: true
+    image_path: "${config.windows.icon!.path}"'''
+      : '';
 
   return '''flutter_launcher_icons:
   android: "ic_launcher"
@@ -61,6 +77,6 @@ String _getFileContent(PlatformConfig config) {
 ${hasiOS ? '  image_path_ios: "${config.ios.icon!.path}"' : ''}
 ${hasAndroid ? '  image_path_android: "${config.android.icon!.path}"' : ''}
 ${hasAndroid ? '  adaptive_icon_background: "${config.android.icon!.background}"' : ''}
-${hasAndroid ? '  adaptive_icon_foreground: "${config.android.icon!.path}"' : ''}'''
+${hasAndroid ? '  adaptive_icon_foreground: "${config.android.icon!.path}"' : ''}$macOSBlock$windowsBlock'''
       .newLineSterilize;
 }

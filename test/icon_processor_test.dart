@@ -7,6 +7,8 @@ import 'package:kflavor/src/processors/icon/icon_processor.dart';
 PlatformConfig _platformConfig({
   String androidIcon = '',
   String iosIcon = '',
+  String macosIcon = '',
+  String windowsIcon = '',
 }) => PlatformConfig(
   android: Config(
     name: 'app',
@@ -25,6 +27,22 @@ PlatformConfig _platformConfig({
     appLink: '',
     developmentTeam: '',
     icon: iosIcon.hasValue ? IconConfig(path: iosIcon, background: '') : null,
+  ),
+  macos: Config(
+    name: 'app',
+    bundleId: 'com.example',
+    scheme: '',
+    appLink: '',
+    developmentTeam: '',
+    icon: macosIcon.hasValue ? IconConfig(path: macosIcon, background: '') : null,
+  ),
+  windows: Config(
+    name: 'app',
+    bundleId: 'com.example',
+    scheme: '',
+    appLink: '',
+    developmentTeam: '',
+    icon: windowsIcon.hasValue ? IconConfig(path: windowsIcon, background: '') : null,
   ),
   firebase: null,
 );
@@ -99,6 +117,91 @@ void main() {
           FlavorConfig(
             flavor: 'qa',
             config: _platformConfig(iosIcon: 'assets/icon_qa.png'),
+          ),
+        ],
+        buildRunner: false,
+      );
+
+      await generateIcons(cfg);
+
+      final files = Directory.current
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.contains('flutter_launcher_icons'))
+          .toList();
+      expect(files, isEmpty);
+    });
+
+    test('macOS-only icon generates and cleans up flutter_launcher_icons.yaml', () async {
+      final cfg = DefaultConfig(
+        config: FlavorConfig(
+          flavor: 'main',
+          config: _platformConfig(macosIcon: 'assets/macos_icon.png'),
+        ),
+        buildRunner: false,
+      );
+
+      await generateIcons(cfg);
+
+      final files = Directory.current
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.contains('flutter_launcher_icons'))
+          .toList();
+      expect(files, isEmpty);
+    });
+
+    test('Windows-only icon generates and cleans up flutter_launcher_icons.yaml', () async {
+      final cfg = DefaultConfig(
+        config: FlavorConfig(
+          flavor: 'main',
+          config: _platformConfig(windowsIcon: 'assets/windows_icon.png'),
+        ),
+        buildRunner: false,
+      );
+
+      await generateIcons(cfg);
+
+      final files = Directory.current
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.contains('flutter_launcher_icons'))
+          .toList();
+      expect(files, isEmpty);
+    });
+
+    test('combined macOS and Windows icons generate and clean up single yaml', () async {
+      final cfg = DefaultConfig(
+        config: FlavorConfig(
+          flavor: 'main',
+          config: _platformConfig(
+            macosIcon: 'assets/macos_icon.png',
+            windowsIcon: 'assets/windows_icon.png',
+          ),
+        ),
+        buildRunner: false,
+      );
+
+      await generateIcons(cfg);
+
+      final files = Directory.current
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.contains('flutter_launcher_icons'))
+          .toList();
+      expect(files, isEmpty);
+    });
+
+    test('FlavoredConfig with macOS icons cleans up all per-flavor yaml files', () async {
+      final cfg = FlavoredConfig(
+        flavors: [
+          FlavorConfig(
+            flavor: 'dev',
+            config: _platformConfig(macosIcon: 'assets/icon_dev.png'),
+          ),
+          FlavorConfig(
+            flavor: 'prod',
+            config: _platformConfig(macosIcon: 'assets/icon_prod.png'),
           ),
         ],
         buildRunner: false,
