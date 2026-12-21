@@ -19,7 +19,7 @@
 
 ## Features
 
-- Generate and manage Android/iOS build flavors from a single YAML file
+- Generate and manage Android/iOS/Web build flavors from a single YAML file
 - No need to maintain multiple messy looking `main.dart` entrypoint. uses single `main.dart` entrypoint.
 - Automatic configuration of Gradle (Kotlin & Groovy) and Xcode projects
 - Firebase integration and configuration per flavor
@@ -29,6 +29,7 @@
 - Easy integration with CI/CD pipelines
 - Eliminates the need to maintain multiple `AndroidManifest.xml` files.
 - Splash screen generation
+- Web: per-flavor title, PWA manifest, favicon, icons and splash
 
 ## Getting started
 
@@ -87,6 +88,52 @@ Below are common terminal commands and patterns for running, building, and archi
   ```
   flutter run --flavor <flavor>
   ```
+
+### Web
+
+kflavor sets up web when the project has `web/index.html` (add it with `flutter create --platforms=web .`).
+Flutter web has no `--flavor`, so the flavor is passed with `--dart-define=FLAVOR=<flavor>`, and the
+flavor's web files are copied into `web/` before running or building.
+
+Optional `web` block, set globally or per flavor (per-flavor values win):
+
+```yaml
+web:
+  description: My app on the web
+flavors:
+  dev:
+    id: myapp.app.dev
+    name: MyApp Dev
+    icon:
+      android: assets/icon/icon_dev.png
+      web: assets/icon/icon_dev_web.png   # optional, falls back to the android/ios icon
+    web:
+      name: MyApp Dev                     # page title + manifest name, defaults to `name`
+      short_name: Dev                     # defaults to web name
+      theme_color: "#E0F9FF"
+      background_color: "#FFFFFF"
+```
+
+`dart run kflavor generate` saves each flavor's `index.html`, `manifest.json`, `favicon.png`, `icons/`
+and `splash/` to `kflavor/web/<flavor>/` and applies the first flavor to `web/`. Every flavor is generated
+from `kflavor/web/base/` (captured from `web/` on the first run): edit `index.html` / `manifest.json` there
+for changes shared by all flavors, then run `generate` again. Commit `kflavor/web/`.
+Edits made directly in `web/` to these files are overwritten; kflavor logs a warning when that happens.
+
+```sh
+dart run kflavor web --flavor dev
+flutter run -d chrome --dart-define=FLAVOR=dev
+
+dart run kflavor web --flavor prod
+flutter build web --dart-define=FLAVOR=prod
+```
+
+In code, `KFlavor.current` works on every platform and `KFlavor.current?.web` gives `appName` and
+`shortName`. VS Code web launch configs run `kflavor web` automatically; in Android Studio run
+`dart run kflavor web --flavor <flavor>` first, pick Chrome and use the `<flavor> (web)` configuration.
+
+If your config is not `flavors.yaml`, add `--file path/to/config.yaml` to every `kflavor web` command. The
+VS Code tasks include it when you generate them with `--file`.
 
 #### Single-flavor behavior
 

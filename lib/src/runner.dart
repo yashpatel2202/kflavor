@@ -15,6 +15,7 @@ import 'package:kflavor/src/processors/ide/android_studio/android_studio_config.
 import 'package:kflavor/src/processors/ide/vscode/visual_studio_config.dart';
 import 'package:kflavor/src/processors/ios/xcodegen_processor.dart';
 import 'package:kflavor/src/processors/splash/splash_processor.dart';
+import 'package:kflavor/src/processors/web/web_processor.dart';
 import 'package:kflavor/src/utils/terminal_utils.dart';
 
 /// Entrypoint runner for the `kflavor` CLI and programmatic usage.
@@ -143,6 +144,27 @@ class KFlavorRunner {
       )
       ..addFlag('fb', help: 'Alias for --firebase', defaultsTo: false);
 
+    // Define `web` subcommand: copies a flavor's web files (title, manifest,
+    // favicon, icons, splash) into `web/` before running or building web.
+    parser.addCommand('web')
+      ..addFlag(
+        'help',
+        abbr: 'h',
+        help: 'Display help message',
+        negatable: false,
+      )
+      ..addOption(
+        'file',
+        abbr: 'f',
+        help: 'Path to configuration file',
+        valueHelp: 'path/to/kflavor.yaml',
+      )
+      ..addOption(
+        'flavor',
+        help: 'Flavor whose web files are copied into web/',
+        valueHelp: 'dev',
+      );
+
     try {
       final result = parser.parse(args);
 
@@ -198,22 +220,31 @@ class KFlavorRunner {
     if (invokedCommand == 'generate') {
       // Pass the subcommand ArgResults so flags supplied after `generate`
       // are visible to `_generate`.
-      await _generate(config, args.command ?? args);
+      await _generate(config, args.command ?? args, _configPath(args));
       return;
     }
 
     if (invokedCommand == 'configure') {
-      await _configure(config, args.command ?? args);
+      await _configure(config, args.command ?? args, _configPath(args));
+      return;
+    }
+
+    if (invokedCommand == 'web') {
+      _applyWeb(config, args.command ?? args);
       return;
     }
 
     // If no subcommand was provided, default behaviour: run `generate`.
     // Keep passing the root args so existing root flags still work.
-    await _generate(config, args);
+    await _generate(config, args, _configPath(args));
   }
 }
 
-Future<void> _configure(KConfig config, ArgResults args) async {
+Future<void> _configure(
+  KConfig config,
+  ArgResults args,
+  String? filePath,
+) async {
   // The subcommand's ArgResults live in args.command when a subcommand was
   // used. Fall back to the root args so this function can be called directly
   // in tests.
@@ -244,7 +275,7 @@ Future<void> _configure(KConfig config, ArgResults args) async {
   if (flutterClean) await _runFlutterClean();
   if (clearPod) await _runClearPod();
   if (androidStudio) _runAndroidStudioConfig(config);
-  if (vscode) _runVSCodeConfig(config);
+  if (vscode) _runVSCodeConfig(config, filePath);
 
   if (failed > 0) {
     log.warning('Process completed with intermediate failures.');
@@ -288,8 +319,8 @@ void _runAndroidStudioConfig(KConfig config) {
 }
 
 // Handler for `--vscode` / `--vs`.
-void _runVSCodeConfig(KConfig config) {
-  generateVSCodeRunConfig(config);
+void _runVSCodeConfig(KConfig config, String? filePath) {
+  generateVSCodeRunConfig(config, filePath: filePath);
 }
 
 // Handler for `--firebase` / `--fb`.
@@ -297,7 +328,11 @@ Future<void> _runFirebase(KConfig config) async {
   await setupFirebase(config);
 }
 
-Future<void> _generate(KConfig config, ArgResults args) async {
+Future<void> _generate(
+  KConfig config,
+  ArgResults args,
+  String? filePath,
+) async {
   await setupFirebase(config);
 
   await generateSplash(config);
@@ -307,6 +342,8 @@ Future<void> _generate(KConfig config, ArgResults args) async {
   await _setupIOS(config);
 
   await generateIcons(config);
+
+  await generateWeb(config);
 
   await runInTerminal('flutter clean');
   await runInTerminal('flutter pub get');
@@ -330,7 +367,7 @@ Future<void> _generate(KConfig config, ArgResults args) async {
     generateAndroidStudioRunConfig(config);
   }
   if (args['configure-vscode'] == true || args['cvs'] == true) {
-    generateVSCodeRunConfig(config);
+    generateVSCodeRunConfig(config, filePath: filePath);
   }
 
   if (failed > 0) {
@@ -341,6 +378,36 @@ Future<void> _generate(KConfig config, ArgResults args) async {
   log.finest('flavors generated successfully');
 }
 
+/// Handler for `kflavor web --flavor <flavor>`.
+void _applyWeb(KConfig config, ArgResults args) {
+  if (!hasWebPlatform) {
+    log.warning('web/index.html not found; add web with `flutter create .`');
+    return;
+  }
+
+  final flavor = args['flavor'] as String?;
+  switch (config) {
+    case DefaultConfig():
+      applyWebFlavor(config, flavor ?? '');
+    case FlavoredConfig():
+      if (flavor == null || flavor.isEmpty) {
+        final names = config.flavors.map((e) => e.flavor).join(', ');
+        log.warning('Pass --flavor <name>. Available flavors: $names');
+        return;
+      }
+      applyWebFlavor(config, flavor);
+  }
+}
+
+/// `--file` value, given either before or after the subcommand.
+String? _configPath(ArgResults args) {
+  final command = args.command;
+  final commandFile = command != null && command.options.contains('file')
+      ? command['file'] as String?
+      : null;
+  return commandFile ?? args['file'] as String?;
+}
+
 /// Load configuration from the provided `ArgResults`.
 ///
 /// Reads `--file` if provided, parses the flavors configuration, and generates
@@ -348,8 +415,7 @@ Future<void> _generate(KConfig config, ArgResults args) async {
 KConfig _fetchConfig(ArgResults args) {
   log.fine('Loading configuration...');
 
-  final filePath = args['file'] as String?;
-  final config = ConfigLoader.load(filePath: filePath);
+  final config = ConfigLoader.load(filePath: _configPath(args));
 
   generateFlavorProvider(config);
 

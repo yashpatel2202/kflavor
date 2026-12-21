@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +38,33 @@ void main() {
       file.writeAsStringSync('flavors: []');
       await runner.run(['generate', '--file', 'flavors.yaml']);
     });
+
+    for (final args in [
+      ['configure', '--vscode', '--file', 'my config.yaml'],
+      ['--file', 'my config.yaml', 'configure', '--vscode'],
+    ]) {
+      test('web tasks keep the custom config file: $args', () async {
+        Directory('web').createSync();
+        File('web/index.html').writeAsStringSync('<html></html>');
+        File('my config.yaml').writeAsStringSync('''
+flavors:
+  dev: {id: com.example.dev, name: Dev}
+  prod: {id: com.example, name: Prod}
+''');
+
+        await KFlavorRunner().run(args);
+
+        final tasks =
+            json.decode(File('.vscode/tasks.json').readAsStringSync())['tasks']
+                as List;
+        expect(tasks, hasLength(2));
+        expect(tasks.first['command'], 'dart');
+        expect(tasks.first['args'], [
+          ...['run', 'kflavor', 'web', '--flavor', 'dev', '--file'],
+          {'value': 'my config.yaml', 'quoting': 'strong'},
+        ]);
+      });
+    }
 
     test(
       'configure subcommand parses --android-studio without throwing',

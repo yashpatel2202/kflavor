@@ -8,6 +8,18 @@ extension StringUtils on String? {
     return trimValue.isNotEmpty;
   }
 
+  /// Single-quoted Dart string literal for this value, escaped so it can be
+  /// written into generated code.
+  String get dartLiteral {
+    final escaped = (this ?? '')
+        .replaceAll(r'\', r'\\')
+        .replaceAll("'", r"\'")
+        .replaceAll(r'$', r'\$')
+        .replaceAll('\n', r'\n')
+        .replaceAll('\r', r'\r');
+    return "'$escaped'";
+  }
+
   /// Collapse consecutive blank lines into a single newline.
   String get newLineSterilize {
     String value = this ?? '';

@@ -18,7 +18,11 @@ void updateAndroidManifest(KConfig config) {
 
   final application = doc.findAllElements('application').first;
 
-  application.setAttribute('label', '@string/app_name', namespace: androidNs);
+  application.setAttribute(
+    'label',
+    '@string/app_name',
+    namespaceUri: androidNs,
+  );
 
   for (final activity in application.findElements('activity')) {
     activity.children.removeWhere(
@@ -50,7 +54,7 @@ bool _isDeepLinkIntentFilter(XmlElement e) {
       .findElements('action')
       .any(
         (a) =>
-            a.getAttribute('name', namespace: androidNs) ==
+            a.getAttribute('name', namespaceUri: androidNs) ==
             'android.intent.action.VIEW',
       );
 
@@ -58,14 +62,14 @@ bool _isDeepLinkIntentFilter(XmlElement e) {
       .findElements('category')
       .any(
         (c) =>
-            c.getAttribute('name', namespace: androidNs) ==
+            c.getAttribute('name', namespaceUri: androidNs) ==
             'android.intent.category.BROWSABLE',
       );
 
   if (!hasView || !hasBrowsable) return false;
 
   for (final d in e.findElements('data')) {
-    final scheme = d.getAttribute('scheme', namespace: androidNs);
+    final scheme = d.getAttribute('scheme', namespaceUri: androidNs);
 
     if (scheme == 'https') return true;
 
@@ -78,7 +82,12 @@ bool _isDeepLinkIntentFilter(XmlElement e) {
 XmlElement _httpsIntentFilter() {
   return XmlElement(
     XmlName('intent-filter'),
-    [XmlAttribute(XmlName('autoVerify', 'android'), 'true')],
+    [
+      XmlAttribute(
+        const XmlName.parts('autoVerify', prefix: 'android'),
+        'true',
+      ),
+    ],
     [
       _actionView(),
       _categoryDefault(),
@@ -99,19 +108,29 @@ XmlElement _schemeIntentFilter() {
 }
 
 XmlElement _actionView() => XmlElement(XmlName('action'), [
-  XmlAttribute(XmlName('name', 'android'), 'android.intent.action.VIEW'),
+  XmlAttribute(
+    const XmlName.parts('name', prefix: 'android'),
+    'android.intent.action.VIEW',
+  ),
 ]);
 
 XmlElement _categoryDefault() => XmlElement(XmlName('category'), [
-  XmlAttribute(XmlName('name', 'android'), 'android.intent.category.DEFAULT'),
+  XmlAttribute(
+    const XmlName.parts('name', prefix: 'android'),
+    'android.intent.category.DEFAULT',
+  ),
 ]);
 
 XmlElement _categoryBrowsable() => XmlElement(XmlName('category'), [
-  XmlAttribute(XmlName('name', 'android'), 'android.intent.category.BROWSABLE'),
+  XmlAttribute(
+    const XmlName.parts('name', prefix: 'android'),
+    'android.intent.category.BROWSABLE',
+  ),
 ]);
 
-XmlElement _data(String key, String value) =>
-    XmlElement(XmlName('data'), [XmlAttribute(XmlName(key, 'android'), value)]);
+XmlElement _data(String key, String value) => XmlElement(XmlName('data'), [
+  XmlAttribute(XmlName.parts(key, prefix: 'android'), value),
+]);
 
 /// Reformat manifest attributes to a consistent multi-line style.
 void autoFormatManifest() {

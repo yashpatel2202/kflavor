@@ -76,6 +76,27 @@ void main() {
       // Ensure class names for flavors were generated
       expect(content.contains('_DevFlavor'), isTrue);
       expect(content.contains('_ProdFlavor'), isTrue);
+      // Web reads the flavor from --dart-define and exposes web values
+      expect(content.contains("String.fromEnvironment('FLAVOR')"), isTrue);
+      expect(content.contains('WebFlavor get web'), isTrue);
+      expect(content.contains("appName: 'AppDev'"), isTrue);
+    });
+
+    test('escapes names so the generated Dart is valid', () {
+      generateFlavorProvider(
+        DefaultConfig(
+          config: FlavorConfig(
+            flavor: 'main',
+            config: _platformConfig(r"Bob's $App"),
+          ),
+          buildRunner: false,
+        ),
+      );
+
+      final content = File('lib/kflavor/flavors.dart').readAsStringSync();
+      // android, ios and web
+      expect(r"appName: 'Bob\'s \$App',".allMatches(content), hasLength(3));
+      expect(content, contains(r"shortName: 'Bob\'s \$App',"));
     });
 
     test('calling generator twice overwrites file', () {

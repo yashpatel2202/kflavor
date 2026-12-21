@@ -110,8 +110,8 @@ String _getAndroidConfig(Config config, bool isInner) {
   final appLink = _getAppLink(config.appLink);
 
   return '''
-        ${isInner ? '    ' : ''}applicationId = "${config.bundleId}"
-        ${isInner ? '    ' : ''}resValue(type = "string", name = "app_name", value = "${config.name}")
+        ${isInner ? '    ' : ''}applicationId = ${_kotlinLiteral(config.bundleId)}
+        ${isInner ? '    ' : ''}resValue(type = "string", name = "app_name", value = ${_kotlinLiteral(_resourceString(config.name))})
 ${scheme.hasValue ? '        ${isInner ? '    ' : ''}$scheme' : ''}
 ${appLink.hasValue ? '        ${isInner ? '    ' : ''}$appLink' : ''}'''
       .newLineSterilize;
@@ -121,8 +121,9 @@ String _getAndroidConfigGroovy(Config config, bool isInner) {
   final scheme = _getSchemeGroovy(config.scheme);
   final appLink = _getAppLinkGroovy(config.appLink);
   final indent = isInner ? '    ' : '';
-  final resValue = "resValue 'string', 'app_name', '${config.name}'";
-  final applicationId = "applicationId '${config.bundleId}'";
+  final name = _groovyLiteral(_resourceString(config.name));
+  final resValue = "resValue 'string', 'app_name', $name";
+  final applicationId = 'applicationId ${_groovyLiteral(config.bundleId)}';
 
   return '''
         $indent$applicationId
@@ -134,20 +135,51 @@ ${appLink.isNotEmpty ? '        $indent$appLink' : ''}'''
 
 String _getScheme(String scheme) {
   return scheme.hasValue
-      ? "resValue(type = \"string\", name = \"scheme\", value = \"$scheme\")"
+      ? "resValue(type = \"string\", name = \"scheme\", value = ${_kotlinLiteral(_resourceString(scheme))})"
       : '';
 }
 
 String _getAppLink(String appLink) {
   return appLink.hasValue
-      ? "resValue(type = \"string\", name = \"app_link\", value = \"$appLink\")"
+      ? "resValue(type = \"string\", name = \"app_link\", value = ${_kotlinLiteral(_resourceString(appLink))})"
       : '';
 }
 
 String _getSchemeGroovy(String scheme) {
-  return scheme.hasValue ? "resValue 'string', 'scheme', '$scheme'" : '';
+  return scheme.hasValue
+      ? "resValue 'string', 'scheme', ${_groovyLiteral(_resourceString(scheme))}"
+      : '';
 }
 
 String _getAppLinkGroovy(String appLink) {
-  return appLink.hasValue ? "resValue 'string', 'app_link', '$appLink'" : '';
+  return appLink.hasValue
+      ? "resValue 'string', 'app_link', ${_groovyLiteral(_resourceString(appLink))}"
+      : '';
+}
+
+/// Escape [value] for an Android string resource. `resValue` writes it to XML
+/// as is, and aapt2 rejects unescaped apostrophes and drops plain quotes.
+String _resourceString(String value) => value
+    .replaceAll(r'\', r'\\')
+    .replaceAll("'", r"\'")
+    .replaceAll('"', r'\"')
+    .replaceAll('\n', r'\n');
+
+/// Double-quoted Kotlin string literal for [value].
+String _kotlinLiteral(String value) {
+  final escaped = value
+      .replaceAll(r'\', r'\\')
+      .replaceAll('"', r'\"')
+      .replaceAll(r'$', r'\$')
+      .replaceAll('\n', r'\n');
+  return '"$escaped"';
+}
+
+/// Single-quoted Groovy string literal for [value].
+String _groovyLiteral(String value) {
+  final escaped = value
+      .replaceAll(r'\', r'\\')
+      .replaceAll("'", r"\'")
+      .replaceAll('\n', r'\n');
+  return "'$escaped'";
 }

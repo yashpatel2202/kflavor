@@ -248,8 +248,50 @@ PlatformConfig _buildPlatformConfig(
       flavor: flavor,
     ),
     ios: _resolveConfig(platform: 'ios', global: global, flavor: flavor),
+    web: _parseWeb(global: global, flavor: flavor),
     firebase: _parseFirebase(global: global, flavor: flavor),
     splash: _parseSplash(global: global, flavor: flavor),
+  );
+}
+
+/// Parse the web configuration. Every key of the `web` node can be set
+/// globally and overridden per flavor:
+/// - `name`: page title and manifest `name` (defaults to the flavor `name`)
+/// - `short_name`: manifest `short_name` (defaults to `name`)
+/// - `description`: meta description and manifest `description`
+/// - `theme_color` / `background_color`: manifest colours
+/// The icon comes from `icon.web`, falling back to the android then ios icon;
+/// flavor icons win over global ones.
+WebConfig _parseWeb({
+  required Map<String, dynamic>? global,
+  required Map<String, dynamic>? flavor,
+}) {
+  final flavorWeb = _map(flavor?['web']);
+  final globalWeb = _map(global?['web']);
+
+  String value(String key) => _str(flavorWeb?[key]).hasValue
+      ? _str(flavorWeb?[key])
+      : _str(globalWeb?[key]);
+
+  final name = value('name').hasValue
+      ? value('name')
+      : _str(flavor?['name']).hasValue
+      ? _str(flavor?['name'])
+      : _str(global?['name']);
+
+  final icon =
+      _parseIcon(_map(flavor?['icon'])?['web']) ??
+      _parseAnyIcon(flavor?['icon']) ??
+      _parseIcon(_map(global?['icon'])?['web']) ??
+      _parseAnyIcon(global?['icon']);
+
+  return WebConfig(
+    name: name,
+    shortName: value('short_name'),
+    description: value('description'),
+    themeColor: value('theme_color'),
+    backgroundColor: value('background_color'),
+    icon: icon,
   );
 }
 

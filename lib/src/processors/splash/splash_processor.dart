@@ -9,7 +9,8 @@ import 'package:kflavor/src/utils/terminal_utils.dart';
 ///
 /// Writes temporary `flutter_native_splash(-<flavor>).yaml` files and invokes
 /// `dart run flutter_native_splash:create`. Temporary files are removed after
-/// generation. No-op if no splash configuration is present.
+/// generation. No-op if no splash configuration is present. Web splash is
+/// generated separately per flavor by `generateWeb`.
 Future<void> generateSplash(KConfig config) async {
   const fileName = 'flutter_native_splash';
 
@@ -64,6 +65,7 @@ String _getFileContent(PlatformConfig config) {
     color: "$bg"
     ${icon.hasValue ? 'image: "$icon"' : ''}
     icon_background_color: "$iconBg"
+  web: false
 '''
       .newLineSterilize;
 }

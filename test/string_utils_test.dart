@@ -23,6 +23,12 @@ void main() {
       expect(s.hasValue, isTrue);
     });
 
+    test('dartLiteral escapes quotes, dollars, backslashes and newlines', () {
+      expect("Bob's App".dartLiteral, r"'Bob\'s App'");
+      expect(r'Ca$h \ co'.dartLiteral, r"'Ca\$h \\ co'");
+      expect('a\nb'.dartLiteral, r"'a\nb'");
+    });
+
     test('newLineSterilize collapses consecutive blank lines', () {
       String? s = 'a\n\n\nb';
       // Collapses multiple blank lines into single line breaks

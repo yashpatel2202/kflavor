@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:kflavor/src/model/config.dart';
@@ -19,7 +20,7 @@ Future<void> createXCodeProject(KConfig config) async {
   final entitlement = await _getEntitlement();
   final hasEntitlement = entitlement.hasValue || config.hasIOSAppLink;
 
-  final content = _getContent(config, hasEntitlement);
+  final content = xcodeProjectContent(config, hasEntitlement);
 
   const path = 'ios/project.yml';
   final file = File(path);
@@ -113,19 +114,25 @@ ${config.mapper(map: _profileConfigFileLine, join: '\n')}
 ${config.mapper(map: _releaseConfigFileLine, join: '\n')}''';
 }
 
+/// Quoted YAML string for [value]. JSON strings are valid YAML, and quoting
+/// keeps values such as `App: Dev`, `App #1` or `123` as plain text.
+String _yamlString(String value) => jsonEncode(value);
+
 String _getDeepLinkLines(String scheme) {
-  return scheme.hasValue ? '''\n          APP_URL_SCHEME: $scheme''' : '';
+  return scheme.hasValue
+      ? '''\n          APP_URL_SCHEME: ${_yamlString(scheme)}'''
+      : '';
 }
 
 String _getAppLinkLines(String appLink) {
   return appLink.hasValue
-      ? '''\n          APP_ASSOCIATED_DOMAIN: $appLink'''
+      ? '''\n          APP_ASSOCIATED_DOMAIN: ${_yamlString(appLink)}'''
       : '';
 }
 
 String _getDevelopmentTeam(String devTeam) {
   return devTeam.hasValue
-      ? '''\n          DEVELOPMENT_TEAM: $devTeam
+      ? '''\n          DEVELOPMENT_TEAM: ${_yamlString(devTeam)}
           CODE_SIGN_STYLE: Automatic'''
       : '';
 }
@@ -141,8 +148,8 @@ String _targetLine(
   bool hasSplash,
 ) {
   return '''        $type${flavor.hasValue ? '-$flavor' : ''}:
-          PRODUCT_BUNDLE_IDENTIFIER: $bundleId
-          APP_NAME: $appName
+          PRODUCT_BUNDLE_IDENTIFIER: ${_yamlString(bundleId)}
+          APP_NAME: ${_yamlString(appName)}
           LAUNCH_SCREEN_NAME: LaunchScreen${flavor.hasValue && hasSplash ? flavor.pascalCase : ''}
           ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon${flavor.hasValue ? '-$flavor' : ''}${_getDeepLinkLines(scheme)}${_getAppLinkLines(appLink)}${_getDevelopmentTeam(devTeam)}''';
 }
@@ -193,7 +200,8 @@ String _getEntitlementString() {
       path: Runner/Runner.entitlements''';
 }
 
-String _getContent(KConfig config, bool hasEntitlement) {
+/// `xcodegen` project spec (`ios/project.yml`) for [config].
+String xcodeProjectContent(KConfig config, bool hasEntitlement) {
   return '''name: Runner
 
 options:

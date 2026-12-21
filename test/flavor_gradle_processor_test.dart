@@ -106,6 +106,39 @@ void main() {
       },
     );
 
+    // Escaped twice: for the Android string resource, then for the script.
+    for (final (buildFile, output, expected) in [
+      (
+        'build.gradle.kts',
+        'kflavor.gradle.kts',
+        r'''value = "Bob\\'s \\\"Best\\\" \$App")''',
+      ),
+      (
+        'build.gradle',
+        'kflavor.gradle',
+        r"""resValue 'string', 'app_name', 'Bob\\\'s \\"Best\\" $App'""",
+      ),
+    ]) {
+      test('escapes names in $output', () {
+        File('android/app/$buildFile').createSync(recursive: true);
+
+        saveGradleKts(
+          DefaultConfig(
+            config: FlavorConfig(
+              flavor: 'main',
+              config: _platformConfig(r'''Bob's "Best" $App'''),
+            ),
+            buildRunner: false,
+          ),
+        );
+
+        expect(
+          File('android/app/$output').readAsStringSync(),
+          contains(expected),
+        );
+      });
+    }
+
     test('throws when neither build.gradle.kts nor build.gradle exist', () {
       final cfg = DefaultConfig(
         config: FlavorConfig(
